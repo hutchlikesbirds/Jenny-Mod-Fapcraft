@@ -4,6 +4,7 @@ package com.trolmastercard.sexmod;
 import com.trolmastercard.sexmod.client.model.base.GirlModel;
 import com.trolmastercard.sexmod.client.render.base.GirlRendererBase;
 import com.trolmastercard.sexmod.common.command.CommandLocateGoblinLair;
+import com.trolmastercard.sexmod.common.command.CommandLocateGirlHouse;
 import com.trolmastercard.sexmod.common.command.CommandReloadCustomModels;
 import com.trolmastercard.sexmod.common.entity.base.AbstractPlayerGirlEntity;
 import com.trolmastercard.sexmod.common.entity.base.BaseGirlEntity;
@@ -173,6 +174,10 @@ public class Main {
    @EventHandler
    public static void onWorldStart(FMLServerStartingEvent event) {
       event.registerServerCommand(CommandLocateGoblinLair.LOCATE_GOBLIN_LAIR_COMMAND);
+      event.registerServerCommand(new CommandLocateGirlHouse("jenny"));
+      event.registerServerCommand(new CommandLocateGirlHouse("ellie"));
+      event.registerServerCommand(new CommandLocateGirlHouse("bia"));
+      event.registerServerCommand(new CommandLocateGirlHouse("luna"));
       event.registerServerCommand(CommandReloadCustomModels.RELOAD_CUSTOM_MODELS_COMMAND);
    }
 
