@@ -20,6 +20,11 @@ jobs:
           ref: fix/reskin-unload-and-selection
           fetch-depth: 1
 
+      - name: Sync latest branch head
+        run: |
+          git fetch origin fix/reskin-unload-and-selection
+          git reset --hard origin/fix/reskin-unload-and-selection
+
       - name: Clone upstream archive
         run: |
           git clone --depth 1 https://github.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Custom-Models-Archive.git "$RUNNER_TEMP/reskin-archive"
