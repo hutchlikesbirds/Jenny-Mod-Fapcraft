@@ -324,6 +324,8 @@ public class ReskinBrowserScreen extends GuiScreen {
    private void applyRow(ReskinEntry e) {
       status = manager.apply(e);
       scrollStack = 0;
+      selectedAvailable = -1;
+      selectedStack = 0;
    }
 
    /** Applies the selected stack row (UP/DOWN). */
@@ -374,8 +376,11 @@ public class ReskinBrowserScreen extends GuiScreen {
          }
          case "Remove": {
             List<ReskinEntry> st = appliedStack();
-            if (st != null && !st.isEmpty()) revertRow(st.get(0));
-            else status = "Nothing applied.";
+            if (st != null && !st.isEmpty()) {
+               int idx = selectedStack >= 0 && selectedStack < st.size() ? selectedStack : 0;
+               revertRow(st.get(idx));
+               selectedStack = -1;
+            } else status = "Nothing applied.";
             break;
          }
          case "Revert All": {
@@ -496,33 +501,32 @@ public class ReskinBrowserScreen extends GuiScreen {
       drawChips(mouseX, mouseY);
 
       if (list == null || list.isEmpty()) {
-         this.drawCenteredString(this.fontRenderer, scanDone ? "No packs available." : "Scanning...",
-            this.width / 2, this.height / 2 - 10, 0xFFFFFF);
-      } else {
-         drawThumbsIfReady();
-         int top = listTop();
-         int rows = visibleRows();
+         this.drawCenteredString(this.fontRenderer, scanDone ? "No available packs." : "Scanning...",
+            colLeftX() + COL_W / 2, this.height / 2 - 10, 0xFFFFFF);
+      }
+      drawThumbsIfReady();
+      int top = listTop();
+      int rows = visibleRows();
 
-         // column backgrounds
-         drawRect(colLeftX() - 2, listTop() - 2, colLeftX() + COL_W + 2, listBottom() + 2, 0x22000000);
-         drawRect(colRightX() - 2, listTop() - 2, colRightX() + COL_W + 2, listBottom() + 2, 0x22000000);
+      // Keep both columns visible, including the applied stack when all packs are active.
+      drawRect(colLeftX() - 2, listTop() - 2, colLeftX() + COL_W + 2, listBottom() + 2, 0x22000000);
+      drawRect(colRightX() - 2, listTop() - 2, colRightX() + COL_W + 2, listBottom() + 2, 0x22000000);
 
-         // LEFT: available
-         int count = Math.min(rows, list.size() - scrollAvailable);
-         for (int i = 0; i < count; i++) {
-            int idx = scrollAvailable + i;
-            if (idx >= list.size()) break;
-            drawRow(list.get(idx), colLeftX(), top + i * ROW_H, i, mouseX, mouseY, false, selectedAvailable == idx);
-         }
+      // LEFT: available
+      int count = list == null ? 0 : Math.min(rows, Math.max(0, list.size() - scrollAvailable));
+      for (int i = 0; i < count; i++) {
+         int idx = scrollAvailable + i;
+         if (idx >= list.size()) break;
+         drawRow(list.get(idx), colLeftX(), top + i * ROW_H, i, mouseX, mouseY, false, selectedAvailable == idx);
+      }
 
-         // RIGHT: applied stack
-         List<ReskinEntry> st = appliedStack();
-         int sc = Math.min(rows, st.size() - scrollStack);
-         for (int i = 0; i < sc; i++) {
-            int idx = scrollStack + i;
-            if (idx >= st.size()) break;
-            drawRow(st.get(idx), colRightX(), top + i * ROW_H, i, mouseX, mouseY, true, false);
-         }
+      // RIGHT: applied stack — selection is highlighted just like the left column.
+      List<ReskinEntry> st = appliedStack();
+      int sc = Math.min(rows, Math.max(0, st.size() - scrollStack));
+      for (int i = 0; i < sc; i++) {
+         int idx = scrollStack + i;
+         if (idx >= st.size()) break;
+         drawRow(st.get(idx), colRightX(), top + i * ROW_H, i, mouseX, mouseY, true, selectedStack == idx);
       }
 
       if (status != null && !status.isEmpty()) {
