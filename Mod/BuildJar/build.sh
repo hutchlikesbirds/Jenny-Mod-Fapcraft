@@ -9,7 +9,7 @@
 set -euo pipefail
 
 BANNER="Reverse engineered in Kurdistan <3"
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_DIR"
 
 say()  { printf '\033[1;36m[build]\033[0m %s\n' "$*"; }

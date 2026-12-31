@@ -5,7 +5,7 @@ rem  Usage: push.bat ["commit message"]
 rem ============================================================
 setlocal
 chcp 65001 >nul
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 if "%~1"=="" (set "MSG=Build: %date%") else (set "MSG=%~1")
 

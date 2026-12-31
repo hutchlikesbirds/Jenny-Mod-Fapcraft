@@ -10,7 +10,7 @@ setlocal enabledelayedexpansion
 chcp 65001 >nul
 
 set "BANNER=Reverse engineered in Kurdistan <3"
-set "PROJECT_DIR=%~dp0"
+for %%I in ("%~dp0..") do set "PROJECT_DIR=%%~fI"
 cd /d "%PROJECT_DIR%"
 
 rem ---------------- Java discovery ----------------
