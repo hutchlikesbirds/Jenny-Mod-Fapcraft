@@ -393,7 +393,7 @@ public class ReskinBrowserScreen extends GuiScreen {
             break;
          }
          case "Modify": {
-            openLegacy();
+            openModify();
             break;
          }
          case "Done": {
@@ -405,7 +405,7 @@ public class ReskinBrowserScreen extends GuiScreen {
       }
    }
 
-   private void openLegacy() {
+   private void openModify() {
       try {
          com.trolmastercard.sexmod.common.entity.base.NpcType npcType = filterGirl == null ? null
             : com.trolmastercard.sexmod.common.entity.base.NpcType.getNpcTypeByName(filterGirl.toUpperCase(java.util.Locale.ROOT));
@@ -437,7 +437,7 @@ public class ReskinBrowserScreen extends GuiScreen {
          }
          // Use the original proven entry point (schedules + guards whitelist).
          com.trolmastercard.sexmod.client.gui.screen.ClothingScreen.openClothingScreen(girl);
-         status = "Opened legacy wardrobe for " + npcType.name() + ".";
+         status = "Opened character modification for " + npcType.name() + ".";
       } catch (Throwable t) {
          status = "Could not open legacy wardrobe: " + t.getClass().getSimpleName() + ": " + t.getMessage();
       }
