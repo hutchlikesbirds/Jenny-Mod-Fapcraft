@@ -646,7 +646,7 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                   break;
                case ANAL_SLOW:
                   if ("missionary".equals(this.entityDataManager.get(GIRL_HAND_STATES))) {
-                     this.createAnimation("animation.bia.missionary", false, event);
+                     this.createAnimation("animation.bia.missionary_loop", true, event);
                      event.getController().setAnimationSpeed(1.0);
                   } else {
                      this.createAnimation("animation.bia.anal_slow", true, event);
@@ -654,7 +654,7 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                   break;
                case ANAL_FAST:
                   if ("missionary".equals(this.entityDataManager.get(GIRL_HAND_STATES))) {
-                     this.createAnimation("animation.bia.missionary", false, event);
+                     this.createAnimation("animation.bia.missionary_loop", true, event);
                      event.getController().setAnimationSpeed(1.35);
                   } else {
                      this.createAnimation("animation.bia.anal_fast", true, event);
@@ -849,18 +849,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                break;
             case "headpatDone":
                this.resetCameraAndPhysics();
-               break;
-            case "bia_missionaryMSG1":
-               this.sendChatMessage(I18n.format("bia.dialogue.missionary1", new Object[0]));
-               this.playRandomSound(SoundHandler.GIRLS_BIA_BREATH);
-               break;
-            case "bia_missionaryMSG2":
-               this.sendChatMessage(I18n.format("bia.dialogue.missionary2", new Object[0]));
-               this.playRandomSound(SoundHandler.GIRLS_BIA_AHH);
-               break;
-            case "bia_missionaryMSG3":
-               this.sendChatMessage(I18n.format("bia.dialogue.missionary3", new Object[0]));
-               this.playSound(SoundHandler.GIRLS_BIA_MMM[6]);
                break;
             case "sitdownMSG1":
                this.sendChatMessage("come here big boy~");
