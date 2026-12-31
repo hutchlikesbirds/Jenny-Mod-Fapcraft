@@ -140,15 +140,13 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
    @Override
    public void setCurrentAction(Action action) {
       Action currentAction = this.getCurrentAction();
-      if (currentAction == Action.ANAL_CUM || currentAction == Action.PRONE_DOGGY_CUM || currentAction == Action.MISSIONARY_CUM) {
+      if (currentAction == Action.ANAL_CUM || currentAction == Action.PRONE_DOGGY_CUM) {
          this.entityDataManager.set(GIRL_HAND_STATES, "");
       }
 
       if (currentAction != Action.ANAL_CUM || action != Action.ANAL_FAST && action != Action.ANAL_SLOW) {
          if (currentAction != Action.PRONE_DOGGY_CUM || action != Action.PRONE_DOGGY_HARD && action != Action.PRONE_DOGGY_SOFT) {
-            if (currentAction != Action.MISSIONARY_CUM || action != Action.MISSIONARY_FAST && action != Action.MISSIONARY_SLOW) {
-               super.setCurrentAction(action);
-            }
+            super.setCurrentAction(action);
          }
       }
    }
@@ -259,7 +257,7 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
    }
 
    void openBiaInventory(EntityPlayer player) {
-      openInventoryGui(player, this, new String[]{"action.names.anal", "doggy", "action.names.missionary"}, false);
+      openInventoryGui(player, this, new String[]{"action.names.anal", "doggy"}, false);
    }
 
    @Override
@@ -317,19 +315,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                         player.setPositionAndUpdate(pos.x, pos.y, pos.z);
                      } else if (this.isControlledByLocalPlayer()) {
                         HornyMeterHud.showHornyMeter();
-                     }
-                  } else if ("missionary".equals(this.entityDataManager.get(GIRL_HAND_STATES))) {
-                     float yaw = this.getYawRotation();
-                     player.rotationYaw = yaw;
-                     player.rotationPitch = 0.0F;
-                     if (!this.world.isRemote) {
-                        this.setOutfitIndex(0);
-                        this.setCurrentAction(Action.MISSIONARY_START);
-                        Vec3d playerPos = this.getTargetPosition().add(VectorMath.rotateByYaw(-0.3, -1.0, -0.5, yaw));
-                        player.setPositionAndUpdate(playerPos.x, playerPos.y, playerPos.z);
-                        this.setAnchored(true);
-                     } else if (this.isControlledByLocalPlayer()) {
-                        HornyMeterHud.resetHornyMeter();
                      }
                   } else {
                      float yaw = this.getYawRotation();
@@ -396,11 +381,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
             break;
          case "doggy":
             this.changeDataParameterFromClient("animationFollowUp", "doggy");
-            this.setCurrentAction(Action.TALK_RESPONSE);
-            this.bedTransitionActive = true;
-            break;
-         case "action.names.missionary":
-            this.changeDataParameterFromClient("animationFollowUp", "missionary");
             this.setCurrentAction(Action.TALK_RESPONSE);
             this.bedTransitionActive = true;
             break;
@@ -516,8 +496,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
    protected Action getNextAction(Action action) {
       if (action == Action.ANAL_SLOW) {
          return Action.ANAL_FAST;
-      } else if (action == Action.MISSIONARY_SLOW) {
-         return Action.MISSIONARY_FAST;
       } else {
          return action == Action.PRONE_DOGGY_INTRO ? Action.PRONE_DOGGY_INSERT : null;
       }
@@ -527,8 +505,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
    protected Action getCumAction(Action action) {
       if (action == Action.ANAL_SLOW || action == Action.ANAL_FAST) {
          return Action.ANAL_CUM;
-      } else if (action == Action.MISSIONARY_SLOW || action == Action.MISSIONARY_FAST) {
-         return Action.MISSIONARY_CUM;
       } else {
          return action != Action.PRONE_DOGGY_SOFT && action != Action.PRONE_DOGGY_HARD ? null : Action.PRONE_DOGGY_CUM;
       }
@@ -546,7 +522,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
             break;
          case "doggy":
          case "anal":
-         case "missionary":
             this.resetCameraAndPhysics();
             PacketHandler.networkWrapper.sendToServer(new SendGirlToBedPacket(this.getGirlId()));
             return;
@@ -657,20 +632,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                   break;
                case ANAL_CUM:
                   this.createAnimation("animation.bia.anal_cum", false, event);
-                  break;
-               case MISSIONARY_START:
-                  this.createAnimation("animation.bia.missionary_start", false, event);
-                  break;
-               case MISSIONARY_SLOW:
-                  this.createAnimation("animation.bia.missionary_loop", true, event);
-                  event.getController().setAnimationSpeed(1.0);
-                  break;
-               case MISSIONARY_FAST:
-                  this.createAnimation("animation.bia.missionary_loop_fast", true, event);
-                  event.getController().setAnimationSpeed(1.35);
-                  break;
-               case MISSIONARY_CUM:
-                  this.createAnimation("animation.bia.missionary", false, event);
                   break;
                case HEAD_PAT:
                   this.createAnimation("animation.bia.headpat", false, event);
@@ -818,23 +779,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                   HornyMeterHud.showHornyMeter();
                }
                break;
-            case "missionary_startDone":
-               if (this.isControlledByLocalPlayer()) {
-                  this.setCurrentAction(Action.MISSIONARY_SLOW);
-                  HornyMeterHud.showHornyMeter();
-               }
-               break;
-            case "missionary_slowMSG1":
-               this.addToHornyMeterIfControlled(0.02);
-               break;
-            case "missionary_fastMSG1":
-               this.addToHornyMeterIfControlled(0.05);
-               break;
-            case "missionary_fastDone":
-               if (this.isControlledByLocalPlayer() && !PlayerMovementController.isJumping) {
-                  this.setCurrentAction(Action.MISSIONARY_SLOW);
-               }
-               break;
             case "anal_cumMSG2":
                this.playSound(SoundHandler.randomSound(SoundHandler.GIRLS_BIA_AHH));
                break;
@@ -844,8 +788,6 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                   SceneFadeScreen.enableInteraction();
                }
                break;
-            case "missionary_cumDone":
-            case "bia_missionaryDone":
             case "doggy_cumDone":
             case "anal_cumDone":
                SceneDebugFlags.log(SceneDebugFlags.SCENE_ENTRY, "Bia.sound %s (remote=%s, controlled=%s)", sound.sound, this.world.isRemote, this.isControlledByLocalPlayer());
