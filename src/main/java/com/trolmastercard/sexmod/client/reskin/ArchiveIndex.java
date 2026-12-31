@@ -41,9 +41,9 @@ import java.util.List;
  */
 public final class ArchiveIndex {
    public static final String TREE_URL =
-      "https://api.github.com/repos/ReverseEngineeringEnthusiasts/Jenny-Mod-Custom-Models-Archive/git/trees/main?recursive=1";
+      "https://api.github.com/repos/hutchlikesbirds/Jenny-Mod-Fapcraft/git/trees/fix%2Freskin-unload-and-selection?recursive=1";
    public static final String RAW_BASE =
-      "https://raw.githubusercontent.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Custom-Models-Archive/main/";
+      "https://raw.githubusercontent.com/hutchlikesbirds/Jenny-Mod-Fapcraft/fix%2Freskin-unload-and-selection/reskin-archive/";
    private static final File CACHE = new File("sexmod/custom_models/archive_index.json");
    private static final long CACHE_TTL_MS = 24L * 60L * 60L * 1000L;
 
@@ -189,7 +189,13 @@ public final class ArchiveIndex {
             continue;
          }
 
-         String path = blob.get("path").getAsString();
+         String archivePath = blob.get("path").getAsString();
+         final String prefix = "reskin-archive/";
+         if (!archivePath.startsWith(prefix)) {
+            continue;
+         }
+
+         String path = archivePath.substring(prefix.length());
          if (!isPackFile(path)) {
             continue;
          }
