@@ -31,7 +31,7 @@ public class ReskinScanner {
 
    /** Known girl names (the canonical {@code assets/sexmod/geo/<girl>/...} folder names). */
    public static final List<String> GIRLS = Arrays.asList(
-      "jenny", "ellie", "allie", "bee", "bia", "galath", "goblin", "kobold", "luna", "slime", "cat", "manglelie"
+      "jenny", "ellie", "allie", "bee", "bia", "galath", "goblin", "kobold", "luna", "slime", "manglelie"
    );
 
    public List<ReskinEntry> scan(File root) {
@@ -189,7 +189,7 @@ public class ReskinScanner {
       String[] segs = lowPath.split("/");
       for (String seg : segs) {
          String s = seg.toLowerCase(Locale.ROOT);
-         if (GIRLS.contains(s)) return s;
+         if (GIRLS.contains(s)) return s;\n         // Older packs incorrectly used a "cat" folder for Luna. Treat it as\n         // Luna so those archives appear under the real character category.\n         if ("cat".equals(s)) return "luna";
       }
       return null;
    }
