@@ -654,7 +654,7 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                   break;
                case ANAL_FAST:
                   if ("missionary".equals(this.entityDataManager.get(GIRL_HAND_STATES))) {
-                     this.createAnimation("animation.bia.missionary_loop", true, event);
+                     this.createAnimation("animation.bia.missionary_loop_fast", true, event);
                      event.getController().setAnimationSpeed(1.35);
                   } else {
                      this.createAnimation("animation.bia.anal_fast", true, event);
