@@ -1,0 +1,40 @@
+name: Test JAR build
+
+on:
+  push:
+    branches:
+      - fix/reskin-unload-and-selection
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-jar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'microsoft'
+          cache: maven
+
+      - name: Build test JAR
+        working-directory: Mod
+        run: bash BuildJar/build.sh
+
+      - name: Generate checksum
+        working-directory: Mod
+        run: sha256sum dist/*.jar > dist/SHA256SUMS.txt
+
+      - name: Upload test JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: fapcraft-reskin-test-build
+          path: |
+            Mod/dist/*.jar
+            Mod/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

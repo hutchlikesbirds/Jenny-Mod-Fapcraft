@@ -72,9 +72,11 @@ jobs:
           cache: maven
 
       - name: Build
-        run: bash build.sh
+        working-directory: Mod
+        run: bash BuildJar/build.sh
 
       - name: Generate checksum
+        working-directory: Mod
         run: sha256sum dist/*.jar > dist/fapcraft-1.12.2.jar.sha256
 
       - name: Generate changelog since last release
@@ -97,7 +99,7 @@ jobs:
             echo ""
             echo "### SHA256"
             echo '```'
-            cat dist/fapcraft-1.12.2.jar.sha256
+            cat Mod/dist/fapcraft-1.12.2.jar.sha256
             echo '```'
           } > release-body.md
 
@@ -105,7 +107,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: fapcraft-1.12.2-jar
-          path: dist/*.jar
+          path: Mod/dist/*.jar
           if-no-files-found: error
 
       - name: Create Release
@@ -115,8 +117,8 @@ jobs:
           name: Fapcraft ${{ needs.gate.outputs.version }}
           body_path: release-body.md
           files: |
-            dist/*.jar
-            dist/fapcraft-1.12.2.jar.sha256
+            Mod/dist/*.jar
+            Mod/dist/fapcraft-1.12.2.jar.sha256
           overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -40,7 +40,7 @@ The biggest reason for utilising this sourcecode is the fact that YOU KNOW it's 
 - ZKM 13 obfuscation fully reversed (dev probably pirated it)
 - Fully buildable Maven 1.12.2 Mod
 - Pipeline documented
-- docs/ has all the documentation necessary for developer understanding
+- Mod/docs/ has all the documentation necessary for developer understanding
 
 You could use a free AI-agent like [Opencode Zen's Deepseek v4 flash free](https://opencode.ai/download) to hack on features, no promises that it will be great. I would recommend that you learn Blockbench and working with Geckolib if you wish to add on features (Human work is always the best!)
 
