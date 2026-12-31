@@ -63,20 +63,7 @@ public class CommandLocateGoblinLair extends CommandBase {
             sender.sendMessage(new TextComponentString(TextFormatting.RED + "No nearby goblin lair found uwu"));
          } else {
             BlockPos pos = lair.getPosition();
-            sender.sendMessage(
-               new TextComponentString(
-                  String.format(
-                     "%sgoblin lair found at %s%s %s%s %s%s",
-                     TextFormatting.YELLOW,
-                     TextFormatting.RED,
-                     pos.getX(),
-                     TextFormatting.GREEN,
-                     pos.getY(),
-                     TextFormatting.BLUE,
-                     pos.getZ()
-                  )
-               )
-            );
+            CommandLocateGirlHouse.sendFound(sender, "Goblin Lair", pos);
          }
       }
    }
