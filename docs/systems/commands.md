@@ -3,6 +3,10 @@
 | Command | Registered by | Level | What it does |
 |---|---|---|---|
 | `/locatenearestgoblinlair` | Main (server) | any | Finds the closest goblin lair (a goblin flagged `isQueen`) to the sender and prints its coordinates. Rejects the Nether/End outright. |
+| `/locatenearestjennyhouse` | Main (server) | any | Finds the closest generated Jenny house. Includes a clickable teleport action in chat. |
+| `/locatenearestelliehouse` | Main (server) | any | Finds the closest generated Ellie house. Includes a clickable teleport action in chat. |
+| `/locatenearestbiahouse` | Main (server) | any | Finds the closest generated Bia house. Includes a clickable teleport action in chat. |
+| `/locatenearestlunahouse` | Main (server) | any | Finds the closest generated Luna house. Includes a clickable teleport action in chat. |
 | `/futa <true\|false>` | ClientProxy (client) | any | Toggles the **Galath futa** feature. Persists the flag to `sexmod/futa` (read back in the constructor); when enabled, spawns dragon-breath particles at the `cockParticles` bone of every local Galath. |
 | `/reloadcustommodels` | Main (server) | **op 2** | Reloads the server's custom-model registry and pushes the fresh model scales to every connected player via UnknownPacket, so client rendering matches the new registry without a rejoin. |
 | `/setmodelcode` | ClientProxy (client) | any | Client-side upload of a custom model code (and optional `$`-separated part-id list) for the targeted girl; without a valid girl target it applies to the sender's own player-girl. Payload goes via UploadModelStringPacket for server-side validation + persistence. |
@@ -19,3 +23,7 @@
 | `kobs` | List kobolds |
 | `setcumtime` | Set the cum-time |
 | `resetcolor` | Reset color state |
+
+## Reskin archive
+
+The model downloader reads its index from this repository's `reskin-archive/` directory and downloads selected pack files from the same repository's raw file hosting. The vendoring workflow refreshes that snapshot from the upstream public archive; the local copy is about 590 MB.
