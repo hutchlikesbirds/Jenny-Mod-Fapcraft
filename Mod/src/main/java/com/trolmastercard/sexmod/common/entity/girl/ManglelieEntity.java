@@ -518,10 +518,6 @@ public class ManglelieEntity extends BaseGirlEntity {
             this.setCorrupting(true);
             this.setCurrentAction(Action.RIDE_MOMMY_HEAD);
             this.galathPartnerUUID = null;
-            if (galath.getCurrentAction() == Action.HUG_MANG) {
-               galath.setAnchored(false);
-               galath.setCurrentAction((Action)null);
-            }
          }
       }
    }
@@ -914,7 +910,7 @@ public class ManglelieEntity extends BaseGirlEntity {
                this.createAnimation("animation.manglelie.running", true, event);
                break;
             case RIDE_MOMMY_HEAD:
-               this.createAnimation("animation.manglelie.sit_on_galath", true, event);
+               this.createAnimation("animation.manglelie.sit_on_galath2", true, event);
                break;
             case THREESOME_SLOW:
                if (this.threesomeCumDone) {
