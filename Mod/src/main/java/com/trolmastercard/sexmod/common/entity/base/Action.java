@@ -192,7 +192,6 @@ public enum Action {
    PRONE_DOGGY_HARD(0, true, false, true, true, 34, PRONE_DOGGY_SOFT),
    PRONE_DOGGY_INSERT(2, true, false, true, true, 42, PRONE_DOGGY_SOFT),
    PRONE_DOGGY_CUM(0, true, false, true, true),
-   BIA_MISSIONARY(0, true, false, true, true),
    REVERSE_COWGIRL_SLOW(0, true, false, true, 30.0F, -90.0F, true),
    REVERSE_COWGIRL_FAST_START(0, true, false, true, 34, REVERSE_COWGIRL_SLOW, 30.0F, -90.0F, true),
    REVERSE_COWGIRL_FAST_CONTINUES(0, true, false, true, 39, REVERSE_COWGIRL_SLOW, 30.0F, -90.0F, true),
