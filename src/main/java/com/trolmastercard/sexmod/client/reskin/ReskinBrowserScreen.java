@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Mouse;
+import org.lwjgl.input.Mouse;\nimport org.lwjgl.opengl.GL11;
 
 /**
  * <b>Role.</b> Two-column pack browser modelled EXACTLY on vanilla's
@@ -307,7 +307,7 @@ public class ReskinBrowserScreen extends GuiScreen {
       int bw = 64;
       int bh = 20;
       int gap = 5;
-      String[] labels = {"Apply", "Remove", "Revert All", "Legacy", "Body", "Done"};
+      String[] labels = {"Apply", "Remove", "Revert All", "Wardrobe", "Sliders", "Done"};
       int total = labels.length * bw + (labels.length - 1) * gap;
       int bx = (this.width - total) / 2;
       int by = this.height - 32;
@@ -387,11 +387,11 @@ public class ReskinBrowserScreen extends GuiScreen {
             status = manager.revertAll();
             break;
          }
-         case "Legacy": {
+         case "Wardrobe": {
             openLegacy();
             break;
          }
-         case "Body": {
+         case "Sliders": {
             openBodySliders();
             break;
          }
@@ -559,7 +559,31 @@ public class ReskinBrowserScreen extends GuiScreen {
       int total = labels.length * bw + (labels.length - 1) * gap;
       int bx = (this.width - total) / 2;
       int by = this.height - 32;
-      for (int li = 0; li < labels.length; li++) {         int x0 = bx + li * (bw + gap);         drawRect(x0, by, x0 + bw, by + bh, 0xAA222222);         drawCenteredString(this.fontRenderer, labels[li], x0 + bw / 2, by + 6, 0xFFFFFF);      }
+      for (int li = 0; li < labels.length; li++) {
+         int x0 = bx + li * (bw + gap);
+         boolean hover = mouseX >= x0 && mouseX <= x0 + bw && mouseY >= by && mouseY <= by + bh;
+         drawRect(x0, by, x0 + bw, by + bh, hover ? 0xCC3B5368 : 0xAA222222);
+         drawCenteredString(this.fontRenderer, labels[li], x0 + bw / 2, by + 6, 0xFFFFFF);
+      }
+
+      // Explain the less-obvious actions on hover; no mystery "Legacy" button.
+      List<String> tip = null;
+      int hoverIndex = mouseY >= by && mouseY <= by + bh ? (mouseX - bx) / (bw + gap) : -1;
+      if (hoverIndex >= 0 && hoverIndex < labels.length && mouseX >= bx && mouseX <= bx + total) {
+         switch (hoverIndex) {
+            case 0: tip = java.util.Arrays.asList("Apply the selected available pack", "It is added at the top of the priority stack."); break;
+            case 1: tip = java.util.Arrays.asList("Remove the selected applied pack", "The next matching pack underneath will take over."); break;
+            case 2: tip = java.util.Arrays.asList("Remove every applied pack", "Restore the original character resources."); break;
+            case 3: tip = java.util.Arrays.asList("Open the original clothing wardrobe", "Choose a character chip first."); break;
+            case 4: tip = java.util.Arrays.asList("Open body sliders for the selected character", "Choose a character chip first."); break;
+            case 5: tip = java.util.Arrays.asList("Close the reskin browser"); break;
+         }
+      } else if (mouseX >= ux && mouseX <= ux + bw2 && mouseY >= uy && mouseY <= uy + bh2) {
+         tip = java.util.Arrays.asList("Move the selected pack up", "Higher priority: overrides packs below it.");
+      } else if (mouseX >= ux && mouseX <= ux + bw2 && mouseY >= uy + bh2 + 4 && mouseY <= uy + bh2 + 4 + bh2) {
+         tip = java.util.Arrays.asList("Move the selected pack down", "Lower priority: packs above it override it.");
+      }
+      if (tip != null) this.drawHoveringText(tip, mouseX, mouseY);
    }
 
    private void drawChips(int mouseX, int mouseY) {
@@ -584,7 +608,7 @@ public class ReskinBrowserScreen extends GuiScreen {
       boolean zebra = rowIdx % 2 == 0;
       drawRect(colX, y, colX + COL_W, y + ROW_H, zebra ? 0x55222222 : 0x33000000);
       if (selected) {
-         drawRect(colX - 1, y - 1, colX + COL_W + 1, y + ROW_H + 1, 0xFF33AAFF); // highlight border
+         drawRect(colX, y, colX + COL_W, y + ROW_H, 0x334F9DCE); // subtle selected fill\n         drawRect(colX - 1, y - 1, colX + COL_W + 1, y + ROW_H + 1, 0xFF78BFFF); // thin blue outline
       }
       // icon 32x32
       ResourceLocation tex = thumbTextures.get(e.source.getAbsolutePath());
@@ -607,19 +631,39 @@ public class ReskinBrowserScreen extends GuiScreen {
          // (thumbnails drawn above; no arrow overlay)
       }
 
-      // name + girls
-      this.fontRenderer.drawString(e.displayName.length() > 16 ? e.displayName.substring(0, 15) + "…" : e.displayName, colX + 2 + ICON + 4, y + 4, 0xFFFFFF);
-      // girls desc trimmed to fit the column width (no run-off under the zip name)
-      String gi = e.girlSummary().toUpperCase();
-      int maxW = COL_W - ICON - 6;
-      if (this.fontRenderer.getStringWidth(gi) > maxW) {
-         gi = this.fontRenderer.trimStringToWidth(gi, maxW - this.fontRenderer.getStringWidth("…")) + "…";
-      }
-      this.fontRenderer.drawString(gi, colX + 2 + ICON + 4, y + 16, 0xAAAAAA);
+      // Long archive names and character summaries scroll horizontally instead
+      // of being permanently truncated, so the full text remains readable.
+      int textX = colX + 2 + ICON + 4;
+      int maxW = COL_W - ICON - (applied ? 42 : 8);
+      drawScrollingText(e.displayName, textX, y + 4, maxW, 0xFFFFFF, e.source.getAbsolutePath().hashCode());
+      drawScrollingText(e.girlSummary().toUpperCase(), textX, y + 16,
+         COL_W - ICON - 8, 0xAAAAAA, e.source.getAbsolutePath().hashCode() + 19);
       if (applied) {
          String prio = rowIdx == 0 ? "[TOP]" : "[" + (rowIdx + 1) + "]";
          this.fontRenderer.drawString(prio, colX + COL_W - 30, y + 4, rowIdx == 0 ? 0x55FF55 : 0xAAAAAA);
       }
+   }
+
+   /** Draw text in a clipped lane, ping-pong scrolling when it is wider than the lane. */
+   private void drawScrollingText(String value, int x, int y, int maxWidth, int color, int seed) {
+      if (value == null || value.isEmpty() || maxWidth <= 0) return;
+      int textWidth = this.fontRenderer.getStringWidth(value);
+      if (textWidth <= maxWidth) {
+         this.fontRenderer.drawString(value, x, y, color);
+         return;
+      }
+      int travel = textWidth - maxWidth;
+      long cycle = travel * 2L + 70L; // pause briefly at both ends
+      long phase = (System.currentTimeMillis() / 42L + (seed & 0x7fffffff)) % cycle;
+      int offset = phase < 35L ? 0 : phase < 35L + travel ? (int)(phase - 35L)
+         : phase < 70L + travel ? travel : (int)(cycle - phase);
+      int sx = Math.max(1, this.mc.displayWidth / Math.max(1, this.width));
+      int sy = Math.max(1, this.mc.displayHeight / Math.max(1, this.height));
+      GL11.glEnable(GL11.GL_SCISSOR_TEST);
+      GL11.glScissor(x * sx, this.mc.displayHeight - (y + this.fontRenderer.FONT_HEIGHT) * sy,
+         maxWidth * sx, this.fontRenderer.FONT_HEIGHT * sy);
+      this.fontRenderer.drawString(value, x - offset, y, color);
+      GL11.glDisable(GL11.GL_SCISSOR_TEST);
    }
 
    /** Convert buffered thumbs (decoded off-thread) into GL textures on the render thread. */
