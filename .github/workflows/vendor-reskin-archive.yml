@@ -22,7 +22,7 @@ jobs:
 
       - name: Sync latest branch head
         run: |
-          git fetch origin fix/reskin-unload-and-selection
+          git fetch origin +refs/heads/fix/reskin-unload-and-selection:refs/remotes/origin/fix/reskin-unload-and-selection
           git reset --hard origin/fix/reskin-unload-and-selection
 
       - name: Clone upstream archive
@@ -46,6 +46,6 @@ jobs:
             exit 0
           fi
           git commit -m "Vendor custom model archive snapshot"
-          git fetch origin fix/reskin-unload-and-selection
+          git fetch origin +refs/heads/fix/reskin-unload-and-selection:refs/remotes/origin/fix/reskin-unload-and-selection
           git rebase origin/fix/reskin-unload-and-selection
           git push origin HEAD:fix/reskin-unload-and-selection
