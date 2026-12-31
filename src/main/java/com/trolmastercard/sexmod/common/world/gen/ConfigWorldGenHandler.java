@@ -95,7 +95,7 @@ public class ConfigWorldGenHandler extends WorldSavedData implements IWorldGener
     * position near the centre of the recorded chunk.
     */
    public BlockPos findNearestGirlHouse(String girlName, World world, BlockPos origin) {
-      if (girlName == null || world == null || origin == null || world.provider.getDimension() != 0) {
+      if (girlName == null || world == null || origin == null || world.provider.getDimensionType().getId() != 0) {
          return null;
       }
 
