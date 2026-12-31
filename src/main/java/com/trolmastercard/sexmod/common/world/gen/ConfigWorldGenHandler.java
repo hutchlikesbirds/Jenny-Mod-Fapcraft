@@ -89,6 +89,43 @@ public class ConfigWorldGenHandler extends WorldSavedData implements IWorldGener
       this.generatedPositions.clear();
    }
 
+   /**
+    * Finds the closest generated girl house of the requested type.
+    * Saved structure positions are chunk coordinates, so return the surface
+    * position near the centre of the recorded chunk.
+    */
+   public BlockPos findNearestGirlHouse(String girlName, World world, BlockPos origin) {
+      if (girlName == null || world == null || origin == null || world.provider.getDimension() != 0) {
+         return null;
+      }
+
+      StructureData nearest = null;
+      double nearestDistance = Double.MAX_VALUE;
+      for (StructureData data : this.generatedPositions) {
+         if (!girlName.equalsIgnoreCase(data.girlName)) {
+            continue;
+         }
+
+         double x = data.pos.x * 16.0D + 8.0D;
+         double z = data.pos.y * 16.0D + 8.0D;
+         double dx = x - origin.getX();
+         double dz = z - origin.getZ();
+         double distance = dx * dx + dz * dz;
+         if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = data;
+         }
+      }
+
+      if (nearest == null) {
+         return null;
+      }
+
+      int x = nearest.pos.x * 16 + 8;
+      int z = nearest.pos.y * 16 + 8;
+      return world.getHeight(new BlockPos(x, 0, z));
+   }
+
    @SubscribeEvent
    public void onSave(Save event) {
       World world = event.getWorld();
