@@ -493,7 +493,7 @@ public class ReskinBrowserScreen extends GuiScreen {
       List<ReskinEntry> list = displayList();
       this.entries = list;
 
-      this.drawString(this.fontRenderer, "RESKIN MANAGER", 8, 7, 0xFFFFFF);
+      this.drawString(this.fontRenderer, "Available: " + (list == null ? "..." : list.size()), 8, 7, 0xFFFFFF);
       this.drawString(this.fontRenderer, "AVAILABLE", colLeftX() + 4, listTop() - 13, 0xFFE0E0E0);
       this.drawString(this.fontRenderer, "APPLIED", colRightX() + 4, listTop() - 13, 0xFFE0E0E0);
       if (searchField != null) {
@@ -672,6 +672,9 @@ public class ReskinBrowserScreen extends GuiScreen {
       if ("luna".equals(g)) return 0xFF762843;
       if ("galath".equals(g)) return 0xFF72586E;
       if ("manglelie".equals(g)) return 0xFF7167B7;
+      if ("goblin".equals(g)) return 0xFF3C6063;
+      if ("allie".equals(g)) return 0xFF76EAFB;
+      if ("kobold".equals(g)) return 0xFFD0D0D0;
       return 0;
    }
 
@@ -685,6 +688,9 @@ public class ReskinBrowserScreen extends GuiScreen {
       if ("luna".equals(girl)) return 0xFF762843;
       if ("galath".equals(girl)) return 0xFF72586E;
       if ("manglelie".equals(girl)) return 0xFF7167B7;
+      if ("goblin".equals(girl)) return 0xFF3C6063;
+      if ("allie".equals(girl)) return 0xFF76EAFB;
+      if ("kobold".equals(girl)) return 0xFFD0D0D0;
       return 0;
    }
 
