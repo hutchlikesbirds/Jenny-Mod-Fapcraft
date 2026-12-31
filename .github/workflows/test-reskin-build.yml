@@ -22,9 +22,11 @@ jobs:
           cache: maven
 
       - name: Build test JAR
-        run: bash build.sh
+        working-directory: Mod
+        run: bash BuildJar/build.sh
 
       - name: Generate checksum
+        working-directory: Mod
         run: sha256sum dist/*.jar > dist/SHA256SUMS.txt
 
       - name: Upload test JAR
@@ -32,7 +34,7 @@ jobs:
         with:
           name: fapcraft-reskin-test-build
           path: |
-            dist/*.jar
-            dist/SHA256SUMS.txt
+            Mod/dist/*.jar
+            Mod/dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

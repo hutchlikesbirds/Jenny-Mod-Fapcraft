@@ -103,7 +103,7 @@ The long haul. Every remaining `a_clashNNN` token gets a semantic name, verified
 
 The build compiles against MCP-named jars, but Forge 1.12.2 at runtime expects SRG names. ForgeGradle normally does this with `reobf`; we have plain Maven, so we wrote our own.
 
-`tools/build/MCRepack.java` is a custom ASM-based reobfuscator:
+`Mod/tools/build/MCRepack.java` is a custom ASM-based reobfuscator:
 
 - scans the SRG minecraft jar for every declared `func_XXX` / `field_XXX` with its descriptor
 - loads the methods.csv / fields.csv mapping tables (func_XXX -> MCP name)
@@ -126,11 +126,11 @@ Current state: 8878 method entries, 7846 field entries in the map, and the built
 
 ## TinyGen
 
-`tools/analysis/TinyGen.java` generates the tiny mapping format used when building the MCP-named compile jars.
+`Mod/tools/analysis/TinyGen.java` generates the tiny mapping format used when building the MCP-named compile jars.
 
 ## The mapping tables
 
-`tools/build/mappings/methods.csv` and `fields.csv` are the full MCP SRG mapping tables (searge name, MCP name, side, description). These came from the stable_39 mappings. `tools/build/regenerate-mcp-jar.sh` rebuilds the MCP-named compile jars.
+`Mod/tools/build/mappings/methods.csv` and `fields.csv` are the full MCP SRG mapping tables (searge name, MCP name, side, description). These came from the stable_39 mappings. `Mod/tools/build/regenerate-mcp-jar.sh` rebuilds the MCP-named compile jars.
 
 ---
 
@@ -153,8 +153,8 @@ A whole toolbox grew out of this project:
 | `fix_imports.py` | CFR header normalization |
 | `match_oracle.py` / `vote_match.py` / `oracle_methods.py` | oracle fingerprinting: match obfuscated methods to the clean reference source |
 | `add_javadoc.py` | selective javadoc helper (used sparingly, see notes) |
-| `build.sh` / `build.bat` | universal build scripts that find Java and Maven on any system (JAVA_HOME, PATH, SDKMAN, system dirs), build, and copy the jar to dist/ |
-| `push.sh` / `push.bat` | commit + push helpers |
+| `Mod/BuildJar/build.sh` / `Mod/BuildJar/build.bat` | universal build scripts that find Java and Maven on any system (JAVA_HOME, PATH, SDKMAN, system dirs), build, and copy the jar to dist/ |
+| `Mod/BuildJar/push.sh` / `Mod/BuildJar/push.bat` | commit + push helpers |
 
 ---
 
