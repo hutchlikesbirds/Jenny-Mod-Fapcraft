@@ -518,6 +518,10 @@ public class ManglelieEntity extends BaseGirlEntity {
             this.setCorrupting(true);
             this.setCurrentAction(Action.RIDE_MOMMY_HEAD);
             this.galathPartnerUUID = null;
+            if (galath.getCurrentAction() == Action.HUG_MANG) {
+               galath.setAnchored(false);
+               galath.setCurrentAction((Action)null);
+            }
          }
       }
    }
