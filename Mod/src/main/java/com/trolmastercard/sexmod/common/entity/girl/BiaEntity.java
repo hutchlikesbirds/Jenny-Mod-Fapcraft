@@ -257,7 +257,7 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
    }
 
    void openBiaInventory(EntityPlayer player) {
-      openInventoryGui(player, this, new String[]{"action.names.anal", "doggy"}, false);
+      openInventoryGui(player, this, new String[]{"action.names.anal", "doggy", "action.names.missionary"}, false);
    }
 
    @Override
@@ -381,6 +381,11 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
             break;
          case "doggy":
             this.changeDataParameterFromClient("animationFollowUp", "doggy");
+            this.setCurrentAction(Action.TALK_RESPONSE);
+            this.bedTransitionActive = true;
+            break;
+         case "action.names.missionary":
+            this.changeDataParameterFromClient("animationFollowUp", "missionary");
             this.setCurrentAction(Action.TALK_RESPONSE);
             this.bedTransitionActive = true;
             break;
@@ -525,6 +530,14 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
             this.resetCameraAndPhysics();
             PacketHandler.networkWrapper.sendToServer(new SendGirlToBedPacket(this.getGirlId()));
             return;
+         case "missionary":
+            if (this.world.isRemote) {
+               this.triggerAnalAction(Minecraft.getMinecraft().player.getPersistentID());
+               return;
+            }
+            this.setOutfitIndex(0);
+            this.setCurrentAction(Action.BIA_MISSIONARY);
+            break;
       }
 
       if (this.world.isRemote) {
@@ -657,6 +670,9 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                case PRONE_DOGGY_CUM:
                   this.createAnimation("animation.bia.prone_doggy_cum", true, event);
                   break;
+               case BIA_MISSIONARY:
+                  this.createAnimation("animation.bia.missionary", false, event);
+                  break;
                case WAVE_IDLE:
                   this.createAnimation("animation.bia.wave_idle", true, event);
                   break;
@@ -788,6 +804,7 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                   SceneFadeScreen.enableInteraction();
                }
                break;
+            case "bia_missionaryDone":
             case "doggy_cumDone":
             case "anal_cumDone":
                SceneDebugFlags.log(SceneDebugFlags.SCENE_ENTRY, "Bia.sound %s (remote=%s, controlled=%s)", sound.sound, this.world.isRemote, this.isControlledByLocalPlayer());
@@ -814,6 +831,18 @@ public class BiaEntity extends AbstractGirlNpcEntity implements IEllie, IBeddabl
                break;
             case "headpatDone":
                this.resetCameraAndPhysics();
+               break;
+            case "bia_missionaryMSG1":
+               this.sendChatMessage(I18n.format("bia.dialogue.missionary1", new Object[0]));
+               this.playRandomSound(SoundHandler.GIRLS_BIA_BREATH);
+               break;
+            case "bia_missionaryMSG2":
+               this.sendChatMessage(I18n.format("bia.dialogue.missionary2", new Object[0]));
+               this.playRandomSound(SoundHandler.GIRLS_BIA_AHH);
+               break;
+            case "bia_missionaryMSG3":
+               this.sendChatMessage(I18n.format("bia.dialogue.missionary3", new Object[0]));
+               this.playSound(SoundHandler.GIRLS_BIA_MMM[6]);
                break;
             case "sitdownMSG1":
                this.sendChatMessage("come here big boy~");
