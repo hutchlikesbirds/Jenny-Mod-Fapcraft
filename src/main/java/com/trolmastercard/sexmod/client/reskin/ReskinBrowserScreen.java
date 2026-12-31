@@ -258,6 +258,7 @@ public class ReskinBrowserScreen extends GuiScreen {
          int y = top + i * ROW_H;
          if (mouseX >= colLeftX() && mouseX <= colLeftX() + COL_W && mouseY >= y && mouseY < y + ROW_H) {
             selectedAvailable = idx;
+            selectedStack = -1;
             long now = System.currentTimeMillis();
             boolean dbl = (now - dblLastClickMs < 350 && dblLastRow == idx);
             dblLastClickMs = now;
@@ -277,6 +278,7 @@ public class ReskinBrowserScreen extends GuiScreen {
          int y = top + i * ROW_H;
          if (mouseX >= colRightX() && mouseX <= colRightX() + COL_W && mouseY >= y && mouseY < y + ROW_H) {
             selectedStack = idx;
+            selectedAvailable = -1;
             long now = System.currentTimeMillis();
             boolean dbl = (now < dblLastClickMs ? false : now - dblLastClickMs < 350) && dblLastRow == idx + 10000; // separate right-list double-click tracking
             // NOTE: shared tracker is fine since a double-click on same row/col is impossible
@@ -308,7 +310,7 @@ public class ReskinBrowserScreen extends GuiScreen {
       int bw = 64;
       int bh = 20;
       int gap = 5;
-      String[] labels = {"Apply", "Remove", "Revert All", "Wardrobe", "Sliders", "Done"};
+      String[] labels = {"Apply", "Remove", "Remove All", "Modify", "Done"};
       int total = labels.length * bw + (labels.length - 1) * gap;
       int bx = (this.width - total) / 2;
       int by = this.height - 32;
@@ -384,16 +386,14 @@ public class ReskinBrowserScreen extends GuiScreen {
             } else status = "Nothing applied.";
             break;
          }
-         case "Revert All": {
+         case "Remove All": {
             status = manager.revertAll();
+            selectedAvailable = -1;
+            selectedStack = -1;
             break;
          }
-         case "Wardrobe": {
+         case "Modify": {
             openLegacy();
-            break;
-         }
-         case "Sliders": {
-            openBodySliders();
             break;
          }
          case "Done": {
@@ -489,9 +489,9 @@ public class ReskinBrowserScreen extends GuiScreen {
       List<ReskinEntry> list = displayList();
       this.entries = list;
 
-      this.drawString(this.fontRenderer,
-         "Available: " + (list == null ? 0 : list.size()) + "   |   Applied stack (top overrides)",
-         8, 7, 0xFFFFFF);
+      this.drawString(this.fontRenderer, "RESKIN MANAGER", 8, 7, 0xFFFFFF);
+      this.drawString(this.fontRenderer, "AVAILABLE", colLeftX() + 4, listTop() - 13, 0xFFE0E0E0);
+      this.drawString(this.fontRenderer, "APPLIED", colRightX() + 4, listTop() - 13, 0xFFE0E0E0);
       if (searchField != null) {
          searchField.drawTextBox();
          if (searchField.getText().isEmpty() && !searchField.isFocused()) {
@@ -518,7 +518,7 @@ public class ReskinBrowserScreen extends GuiScreen {
       for (int i = 0; i < count; i++) {
          int idx = scrollAvailable + i;
          if (idx >= list.size()) break;
-         drawRow(list.get(idx), colLeftX(), top + i * ROW_H, i, mouseX, mouseY, false, selectedAvailable == idx);
+         drawRow(list.get(idx), colLeftX(), top + i * ROW_H, i, mouseX, mouseY, false, selectedStack < 0 && selectedAvailable == idx);
       }
 
       // RIGHT: applied stack — selection is highlighted just like the left column.
@@ -527,7 +527,7 @@ public class ReskinBrowserScreen extends GuiScreen {
       for (int i = 0; i < sc; i++) {
          int idx = scrollStack + i;
          if (idx >= st.size()) break;
-         drawRow(st.get(idx), colRightX(), top + i * ROW_H, i, mouseX, mouseY, true, selectedStack == idx);
+         drawRow(st.get(idx), colRightX(), top + i * ROW_H, i, mouseX, mouseY, true, selectedAvailable < 0 && selectedStack == idx);
       }
 
       if (status != null && !status.isEmpty()) {
@@ -556,7 +556,7 @@ public class ReskinBrowserScreen extends GuiScreen {
       int bw = 64;
       int bh = 20;
       int gap = 5;
-      String[] labels = {"Apply", "Remove", "Revert All", "Legacy", "Body", "Done"};
+      String[] labels = {"Apply", "Remove", "Remove All", "Modify", "Done"};
       int total = labels.length * bw + (labels.length - 1) * gap;
       int bx = (this.width - total) / 2;
       int by = this.height - 32;
@@ -575,9 +575,8 @@ public class ReskinBrowserScreen extends GuiScreen {
             case 0: tip = java.util.Arrays.asList("Apply the selected available pack", "It is added at the top of the priority stack."); break;
             case 1: tip = java.util.Arrays.asList("Remove the selected applied pack", "The next matching pack underneath will take over."); break;
             case 2: tip = java.util.Arrays.asList("Remove every applied pack", "Restore the original character resources."); break;
-            case 3: tip = java.util.Arrays.asList("Open the original clothing wardrobe", "Choose a character chip first."); break;
-            case 4: tip = java.util.Arrays.asList("Open body sliders for the selected character", "Choose a character chip first."); break;
-            case 5: tip = java.util.Arrays.asList("Close the reskin browser"); break;
+            case 3: tip = java.util.Arrays.asList("Open character modification", "Wardrobe, selectors and adjustable body options."); break;
+            case 4: tip = java.util.Arrays.asList("Close the reskin browser"); break;
          }
       } else if (mouseX >= ux && mouseX <= ux + bw2 && mouseY >= uy && mouseY <= uy + bh2) {
          tip = java.util.Arrays.asList("Move the selected pack up", "Higher priority: overrides packs below it.");
