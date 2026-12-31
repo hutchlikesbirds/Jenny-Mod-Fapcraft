@@ -98,6 +98,15 @@ public class ReskinManager {
    private final Set<ReskinEntry> applied = java.util.Collections.synchronizedSet(new LinkedHashSet<>());
    private final Map<String, ITextureObject> appliedTextures = new ConcurrentHashMap<>();
    private final Map<String, DynamicTexture> retainedTextures = new ConcurrentHashMap<>();
+
+   // Original resources underneath the active reskin stack. These are captured
+   // once per resource location, then restored before the remaining packs replay.
+   private final Map<ResourceLocation, GeoModel> originalGeo = new java.util.HashMap<>();
+   private final Map<ResourceLocation, AnimationFile> originalAnimations = new java.util.HashMap<>();
+   private final Map<ResourceLocation, ITextureObject> originalTextures = new java.util.HashMap<>();
+   private final Set<ResourceLocation> capturedGeo = new LinkedHashSet<>();
+   private final Set<ResourceLocation> capturedAnimations = new LinkedHashSet<>();
+   private final Set<ResourceLocation> capturedTextures = new LinkedHashSet<>();
    private final Map<String, String> applyErrors = new ConcurrentHashMap<>();
    private final ReloadWatcher watcher = new ReloadWatcher();
    private long lastTick;
@@ -495,6 +504,9 @@ public class ReskinManager {
       String json = ReskinApplier.prepareGeoJson(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
       if (json == null) return; // decoy / misplaced animation file — skip
       ResourceLocation rl = new ResourceLocation(op.rlNs, op.rlPath);
+      if (capturedGeo.add(rl)) {
+         originalGeo.put(rl, GeckoLibCache.getInstance().getGeoModels().get(rl));
+      }
       RawGeoModel raw = Converter.fromJsonString(json);
       RawGeometryTree tree = RawGeometryTree.parseHierarchy(raw, rl);
       GeoModel model = GeoBuilder.getGeoBuilder(rl.getNamespace()).constructGeoModel(tree);
@@ -505,6 +517,9 @@ public class ReskinManager {
       BufferedImage img = ReskinReader.decodeImage(bytes);
       if (img == null) return; // undecodable/decoy image — keep default texture
       ResourceLocation rl = new ResourceLocation(op.rlNs, op.rlPath);
+      if (capturedTextures.add(rl)) {
+         originalTextures.put(rl, Minecraft.getMinecraft().renderEngine.getTexture(rl));
+      }
       DynamicTexture dt = new DynamicTexture(img);
       Minecraft.getMinecraft().renderEngine.loadTexture(rl, dt);
       appliedTextures.put(rl.toString(), dt);
@@ -517,6 +532,9 @@ public class ReskinManager {
       JsonObject root = new Gson().fromJson(json, JsonObject.class);
       if (root == null || !root.has("animations")) return; // empty animation file is fine
       ResourceLocation rl = new ResourceLocation(op.rlNs, op.rlPath);
+      if (capturedAnimations.add(rl)) {
+         originalAnimations.put(rl, GeckoLibCache.getInstance().getAnimations().get(rl));
+      }
       AnimationFile af = new AnimationFile();
       for (Map.Entry<String, com.google.gson.JsonElement> en : JsonAnimationUtils.getAnimations(root)) {
          Animation anim = JsonAnimationUtils.deserializeJsonToAnimation(
@@ -527,9 +545,9 @@ public class ReskinManager {
    }
 
    /**
-    * Removes the overrides for one pack and restores the defaults (geos/
-    * animations/textures come back from the resource packs via a resource
-    * reload). Other applied packs are re-applied right after.
+    * Restores the original resources underneath the stack, then replays the
+    * remaining packs in order. This mirrors resource-pack priority without
+    * forcing a costly full Minecraft resource reload.
     */
    /**
     * Reorders an applied pack within the stack. {@code delta} is in DISPLAYED
@@ -585,57 +603,79 @@ public class ReskinManager {
    }
 
    /**
-    * Reverts a pack; {@link #applied} is a LinkedHashSet so order is preserved. */
+    * Reverts one pack while preserving the remaining stack's priority.
+    */
    public synchronized String revert(ReskinEntry e) {
-      List<ReskinApplier.Op> ops = ReskinApplier.plan(e);
-      for (ReskinApplier.Op op : ops) {
-         ResourceLocation rl = new ResourceLocation(op.rlNs, op.rlPath);
-         try {
-            if (op.kind == ReskinApplier.Kind.GEO) {
-               GeckoLibCache.getInstance().getGeoModels().remove(rl);
-            } else if (op.kind == ReskinApplier.Kind.ANIMATION) {
-               GeckoLibCache.getInstance().getAnimations().remove(rl);
-            } else if (op.kind == ReskinApplier.Kind.TEXTURE) {
-               Minecraft.getMinecraft().renderEngine.deleteTexture(rl);
-               appliedTextures.remove(rl.toString());
-               retainedTextures.remove(rl.toString());
-            }
-         } catch (Throwable t) {
-            Main.LOGGER.error("could not unload a reskin resource", t);
-         }
-      }
-      applied.remove(e);
+      if (e == null || !applied.remove(e)) return "That reskin is not applied.";
       applyErrors.remove(key(e));
-      restoreDefaults();
+      restoreAndReplay();
+      writeAudit();
       saveAppliedForWorld();
       return "Reverted '" + e.displayName + "'";
    }
 
-   /** Removes ALL applied reskins and restores defaults. */
+   /** Removes every active pack and restores the original resources once. */
    public synchronized String revertAll() {
       List<ReskinEntry> copy = appliedCopy();
-      for (ReskinEntry e : copy) revert(e);
-      if (copy.isEmpty()) restoreDefaults();
-      return copy.isEmpty() ? "No reskins applied." : "Reverted " + copy.size() + " reskin(s).";
+      if (copy.isEmpty()) return "No reskins applied.";
+      applied.clear();
+      for (ReskinEntry e : copy) applyErrors.remove(key(e));
+      restoreAndReplay();
+      writeAudit();
+      saveAppliedForWorld();
+      return "Reverted " + copy.size() + " reskin(s).";
    }
 
    /**
-    * Full resource reload: GeckoLibCache.onResourceManagerReload repopulates
-    * geo + animations from the resource packs (this is what restores the
-    * defaults), and our ReloadWatcher fires so pending re-applies happen.
+    * Restore the resources captured before the first override, then replay the
+    * remaining packs bottom-to-top so the top entry wins on conflicting paths.
     */
-   private void restoreDefaults() {
+   private void restoreAndReplay() {
       try {
-         Minecraft.getMinecraft().refreshResources();
+         Map<ResourceLocation, GeoModel> geos = GeckoLibCache.getInstance().getGeoModels();
+         for (ResourceLocation rl : capturedGeo) {
+            GeoModel original = originalGeo.get(rl);
+            if (original == null) geos.remove(rl); else geos.put(rl, original);
+         }
+         Map<ResourceLocation, AnimationFile> animations = GeckoLibCache.getInstance().getAnimations();
+         for (ResourceLocation rl : capturedAnimations) {
+            AnimationFile original = originalAnimations.get(rl);
+            if (original == null) animations.remove(rl); else animations.put(rl, original);
+         }
+         for (ResourceLocation rl : capturedTextures) {
+            ITextureObject original = originalTextures.get(rl);
+            if (original == null) {
+               Minecraft.getMinecraft().renderEngine.deleteTexture(rl);
+            } else {
+               Minecraft.getMinecraft().renderEngine.loadTexture(rl, original);
+            }
+            appliedTextures.remove(rl.toString());
+            retainedTextures.remove(rl.toString());
+         }
       } catch (Throwable t) {
-         Main.LOGGER.error("could not refresh the resource manager", t);
+         Main.LOGGER.error("could not restore original reskin resources", t);
       }
-      // re-apply the still-active reskins (refreshResources wiped them too)
-      List<ReskinEntry> still = appliedCopy();
-      for (ReskinEntry e : still) {
-         try { apply(e); } catch (Throwable t) { Main.LOGGER.error("could not re-apply a reskin after the resource reload", t); }
+
+      List<ReskinEntry> remaining = appliedCopy();
+      for (ReskinEntry entry : remaining) {
+         try { apply(entry); }
+         catch (Throwable t) { Main.LOGGER.error("could not replay reskin " + entry.displayName, t); }
       }
+
+      if (remaining.isEmpty()) clearOriginalSnapshots();
       watcher.dirty = false;
+   }
+
+   /** Drop stale originals after Minecraft itself has reloaded its resources. */
+   private void clearOriginalSnapshots() {
+      originalGeo.clear();
+      originalAnimations.clear();
+      originalTextures.clear();
+      capturedGeo.clear();
+      capturedAnimations.clear();
+      capturedTextures.clear();
+      appliedTextures.clear();
+      retainedTextures.clear();
    }
 
    /** Hands over the RenderThread job to the generic client tick handler. */
@@ -662,6 +702,9 @@ public class ReskinManager {
 
       if (watcher.dirty) {
          watcher.dirty = false;
+         // F3+T / resource-pack changes replaced the underlying game resources;
+         // discard old references and capture the freshly loaded defaults.
+         clearOriginalSnapshots();
          List<ReskinEntry> still = appliedCopy();
          for (ReskinEntry e : still) {
             try { apply(e); } catch (Throwable t) { Main.LOGGER.error("could not re-apply a reskin after the resource reload", t); }
