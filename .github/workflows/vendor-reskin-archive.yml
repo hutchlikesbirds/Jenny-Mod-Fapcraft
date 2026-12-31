@@ -46,4 +46,6 @@ jobs:
             exit 0
           fi
           git commit -m "Vendor custom model archive snapshot"
+          git fetch origin fix/reskin-unload-and-selection
+          git rebase origin/fix/reskin-unload-and-selection
           git push origin HEAD:fix/reskin-unload-and-selection
