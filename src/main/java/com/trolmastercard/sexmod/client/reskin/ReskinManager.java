@@ -606,12 +606,94 @@ public class ReskinManager {
     * Reverts one pack while preserving the remaining stack's priority.
     */
    public synchronized String revert(ReskinEntry e) {
-      if (e == null || !applied.remove(e)) return "That reskin is not applied.";
+      if (e == null || !applied.contains(e)) return "That reskin is not applied.";
+      // Only rebuild resource locations touched by the removed pack. Replaying
+      // every remaining archive made removing a lower-priority item stall the
+      // render thread even when most packs did not overlap at all.
+      applied.remove(e);
       applyErrors.remove(key(e));
-      restoreAndReplay();
+      rebuildAffectedResources(e);
       writeAudit();
       saveAppliedForWorld();
       return "Reverted '" + e.displayName + "'";
+   }
+
+   private void rebuildAffectedResources(ReskinEntry removed) {
+      List<ReskinEntry> remaining = appliedCopy();
+      Map<ResourceLocation, ReskinApplier.Op> affected = new java.util.LinkedHashMap<>();
+      for (ReskinApplier.Op op : ReskinApplier.plan(removed)) {
+         affected.put(new ResourceLocation(op.rlNs, op.rlPath), op);
+      }
+
+      for (Map.Entry<ResourceLocation, ReskinApplier.Op> target : affected.entrySet()) {
+         ResourceLocation rl = target.getKey();
+         ReskinApplier.Op winner = null;
+         ReskinEntry winnerEntry = null;
+         // applied is oldest-first, so the last matching remaining pack wins.
+         for (ReskinEntry candidate : remaining) {
+            for (ReskinApplier.Op op : ReskinApplier.plan(candidate)) {
+               if (rl.getNamespace().equals(op.rlNs) && rl.getPath().equals(op.rlPath)) {
+                  winner = op;
+                  winnerEntry = candidate;
+               }
+            }
+         }
+
+         try {
+            switch (target.getValue().kind) {
+               case GEO: {
+                  Map<ResourceLocation, GeoModel> cache = GeckoLibCache.getInstance().getGeoModels();
+                  GeoModel original = originalGeo.get(rl);
+                  if (winner == null) {
+                     if (original == null) cache.remove(rl); else cache.put(rl, original);
+                  } else {
+                     byte[] bytes = ReskinReader.read(winnerEntry, winner.relName);
+                     if (bytes == null) cache.remove(rl);
+                     else applyGeo(winnerEntry, winner, bytes);
+                  }
+                  break;
+               }
+               case ANIMATION: {
+                  Map<ResourceLocation, AnimationFile> cache = GeckoLibCache.getInstance().getAnimations();
+                  AnimationFile original = originalAnimations.get(rl);
+                  if (winner == null) {
+                     if (original == null) cache.remove(rl); else cache.put(rl, original);
+                  } else {
+                     byte[] bytes = ReskinReader.read(winnerEntry, winner.relName);
+                     if (bytes == null) cache.remove(rl);
+                     else applyAnimation(winnerEntry, winner, bytes);
+                  }
+                  break;
+               }
+               case TEXTURE: {
+                  Minecraft mc = Minecraft.getMinecraft();
+                  ITextureObject original = originalTextures.get(rl);
+                  if (winner == null) {
+                     if (original == null) mc.renderEngine.deleteTexture(rl);
+                     else mc.renderEngine.loadTexture(rl, original);
+                     appliedTextures.remove(rl.toString());
+                     retainedTextures.remove(rl.toString());
+                  } else {
+                     byte[] bytes = ReskinReader.read(winnerEntry, winner.relName);
+                     if (bytes == null) {
+                        if (original == null) mc.renderEngine.deleteTexture(rl);
+                        else mc.renderEngine.loadTexture(rl, original);
+                        appliedTextures.remove(rl.toString());
+                        retainedTextures.remove(rl.toString());
+                     } else {
+                        applyTexture(winnerEntry, winner, bytes);
+                     }
+                  }
+                  break;
+               }
+            }
+         } catch (Throwable t) {
+            Main.LOGGER.error("[reskin] could not rebuild " + rl + " after removing " + removed.displayName, t);
+         }
+      }
+
+      if (remaining.isEmpty()) clearOriginalSnapshots();
+      watcher.dirty = false;
    }
 
    /** Removes every active pack and restores the original resources once. */
