@@ -381,8 +381,12 @@ public class ReskinBrowserScreen extends GuiScreen {
             List<ReskinEntry> st = appliedStack();
             if (st != null && !st.isEmpty()) {
                int idx = selectedStack >= 0 && selectedStack < st.size() ? selectedStack : -1;
-               revertRow(st.get(idx));
-               selectedStack = -1;
+               if (idx >= 0) {
+                  revertRow(st.get(idx));
+                  selectedStack = -1;
+               } else {
+                  status = "Select an applied pack to remove.";
+               }
             } else status = "Nothing applied.";
             break;
          }
