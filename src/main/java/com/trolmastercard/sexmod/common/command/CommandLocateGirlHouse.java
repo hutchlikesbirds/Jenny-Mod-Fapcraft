@@ -64,11 +64,11 @@ public final class CommandLocateGirlHouse extends CommandBase {
    public static void sendFound(ICommandSender sender, String structureName, BlockPos pos) {
       TextComponentString message = new TextComponentString(
          TextFormatting.YELLOW + structureName + " found at "
-            + TextFormatting.GRAY + pos.getX() + " "
-            + pos.getY() + " " + pos.getZ() + " "
       );
-      TextComponentString teleport = new TextComponentString("[Click to teleport]");
-      teleport.getStyle()
+      TextComponentString coordinates = new TextComponentString(
+         TextFormatting.AQUA + "[" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "]"
+      );
+      coordinates.getStyle()
          .setColor(TextFormatting.AQUA)
          .setUnderlined(Boolean.TRUE)
          .setClickEvent(new ClickEvent(
@@ -77,9 +77,9 @@ public final class CommandLocateGirlHouse extends CommandBase {
          ))
          .setHoverEvent(new HoverEvent(
             HoverEvent.Action.SHOW_TEXT,
-            new TextComponentString(TextFormatting.YELLOW + "Teleport to " + structureName)
+            new TextComponentString(TextFormatting.YELLOW + "Click to teleport to " + structureName)
          ));
-      message.appendSibling(teleport);
+      message.appendSibling(coordinates);
       sender.sendMessage(message);
    }
 }
