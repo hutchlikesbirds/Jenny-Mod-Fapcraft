@@ -189,7 +189,10 @@ public class ReskinScanner {
       String[] segs = lowPath.split("/");
       for (String seg : segs) {
          String s = seg.toLowerCase(Locale.ROOT);
-         if (GIRLS.contains(s)) return s;\n         // Older packs incorrectly used a "cat" folder for Luna. Treat it as\n         // Luna so those archives appear under the real character category.\n         if ("cat".equals(s)) return "luna";
+         if (GIRLS.contains(s)) return s;
+         // Older packs incorrectly used a "cat" folder for Luna. Treat it as
+         // Luna so those archives appear under the real character category.
+         if ("cat".equals(s)) return "luna";
       }
       return null;
    }
