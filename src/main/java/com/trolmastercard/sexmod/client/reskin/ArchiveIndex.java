@@ -41,9 +41,9 @@ import java.util.List;
  */
 public final class ArchiveIndex {
    public static final String TREE_URL =
-      "https://api.github.com/repos/hutchlikesbirds/Jenny-Mod-Fapcraft/git/trees/fix%2Freskin-unload-and-selection?recursive=1";
+      "https://api.github.com/repos/hutchlikesbirds/Jenny-Mod-Fapcraft/git/ref/heads/fix/reskin-unload-and-selection";
    public static final String RAW_BASE =
-      "https://raw.githubusercontent.com/hutchlikesbirds/Jenny-Mod-Fapcraft/fix%2Freskin-unload-and-selection/reskin-archive/";
+      "https://raw.githubusercontent.com/hutchlikesbirds/Jenny-Mod-Fapcraft/fix/reskin-unload-and-selection/reskin-archive/";
    private static final File CACHE = new File("sexmod/custom_models/archive_index.json");
    private static final long CACHE_TTL_MS = 24L * 60L * 60L * 1000L;
 
@@ -148,14 +148,25 @@ public final class ArchiveIndex {
    }
 
    static List<Pack> fetchTree() throws IOException {
-      HttpURLConnection conn = (HttpURLConnection)new URL(TREE_URL).openConnection();
+      // Resolve the slash-containing feature branch to a commit first, then
+      // request its recursive tree by SHA (the tree endpoint accepts SHAs
+      // reliably even when a branch name contains slashes).
+      JsonObject ref = new JsonParser().parse(readUrl(new URL(TREE_URL))).getAsJsonObject();
+      String commit = ref.getAsJsonObject("object").get("sha").getAsString();
+      String treeUrl = "https://api.github.com/repos/hutchlikesbirds/Jenny-Mod-Fapcraft/git/trees/"
+         + commit + "?recursive=1";
+      return parseTree(readUrl(new URL(treeUrl)));
+   }
+
+   private static String readUrl(URL url) throws IOException {
+      HttpURLConnection conn = (HttpURLConnection)url.openConnection();
       conn.setConnectTimeout(15000);
       conn.setReadTimeout(30000);
       conn.setRequestProperty("User-Agent", "FapcraftMod/1.1 (model archive index)");
       conn.setRequestProperty("Accept", "application/vnd.github+json");
       int code = conn.getResponseCode();
       if (code != 200) {
-         throw new IOException("HTTP " + code + " from the archive API");
+         throw new IOException("HTTP " + code + " from " + url);
       }
 
       StringBuilder sb = new StringBuilder(1024 * 1024);
@@ -169,8 +180,7 @@ public final class ArchiveIndex {
       } finally {
          conn.disconnect();
       }
-
-      return parseTree(sb.toString());
+      return sb.toString();
    }
 
    /** Parses the GitHub tree JSON. Package-private so it can be unit tested. */
