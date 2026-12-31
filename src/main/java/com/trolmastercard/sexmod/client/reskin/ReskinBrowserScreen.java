@@ -153,7 +153,7 @@ public class ReskinBrowserScreen extends GuiScreen {
    /* ------------------------------------------------------------------ */
 
    private int listTop() {
-      return 26 + chipRows * (CHIP_H + 2);
+      return 42 + chipRows * (CHIP_H + 2);
    }
 
    private int listBottom() {
@@ -380,7 +380,7 @@ public class ReskinBrowserScreen extends GuiScreen {
          case "Remove": {
             List<ReskinEntry> st = appliedStack();
             if (st != null && !st.isEmpty()) {
-               int idx = selectedStack >= 0 && selectedStack < st.size() ? selectedStack : 0;
+               int idx = selectedStack >= 0 && selectedStack < st.size() ? selectedStack : -1;
                revertRow(st.get(idx));
                selectedStack = -1;
             } else status = "Nothing applied.";
