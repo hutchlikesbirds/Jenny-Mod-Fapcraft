@@ -597,9 +597,12 @@ public class ReskinBrowserScreen extends GuiScreen {
          if (cx + CHIP_W > this.width - 4) { cx = 8; cy += CHIP_H + 2; chipRows++; }
          String label = g == null ? "ALL" : g.toUpperCase();
          boolean active = (g == null && filterGirl == null) || (g != null && g.equals(filterGirl));
-         int bg = active ? 0xCC33AAFF : (mouseX >= cx && mouseX <= cx + CHIP_W && mouseY >= cy && mouseY <= cy + CHIP_H ? 0xAA444444 : 0x88222222);
+         int tint = chipColor(g);
+         int bg = active ? (tint == 0 ? 0xCC33AAFF : (0xAA000000 | ((tint & 0x00FFFFFF) >>> 1)))
+            : (mouseX >= cx && mouseX <= cx + CHIP_W && mouseY >= cy && mouseY <= cy + CHIP_H ? 0xAA444444 : 0x88222222);
          drawRect(cx, cy, cx + CHIP_W, cy + CHIP_H, bg);
-         this.drawCenteredString(this.fontRenderer, label, cx + CHIP_W / 2, cy + 3, active ? 0xFFFFFFFF : 0xCCCCCC);
+         if (tint != 0) drawRect(cx, cy, cx + CHIP_W, cy + 1, tint);
+         this.drawCenteredString(this.fontRenderer, label, cx + CHIP_W / 2, cy + 3, active ? 0xFFFFFFFF : (tint == 0 ? 0xCCCCCC : tint));
          cx += CHIP_W + CHIP_GAP;
       }
    }
@@ -607,8 +610,18 @@ public class ReskinBrowserScreen extends GuiScreen {
    private void drawRow(ReskinEntry e, int colX, int y, int rowIdx, int mouseX, int mouseY, boolean applied, boolean selected) {
       boolean zebra = rowIdx % 2 == 0;
       drawRect(colX, y, colX + COL_W, y + ROW_H, zebra ? 0x55222222 : 0x33000000);
+      int characterColor = applied ? characterColor(e) : 0;
       if (selected) {
-         drawRect(colX, y, colX + COL_W, y + ROW_H, 0x334F9DCE); // subtle selected fill\n         drawRect(colX - 1, y - 1, colX + COL_W + 1, y + ROW_H + 1, 0xFF78BFFF); // thin blue outline
+         int tint = characterColor == 0 ? 0x334F9DCE : (0x33000000 | ((characterColor & 0x00FFFFFF) >>> 1));
+         int outline = characterColor == 0 ? 0xFF78BFFF : (0xFF000000 | characterColor);
+         drawRect(colX, y, colX + COL_W, y + ROW_H, tint);
+         drawRect(colX, y, colX + COL_W, y + 1, outline);
+         drawRect(colX, y + ROW_H - 1, colX + COL_W, y + ROW_H, outline);
+         drawRect(colX, y, colX + 1, y + ROW_H, outline);
+         drawRect(colX + COL_W - 1, y, colX + COL_W, y + ROW_H, outline);
+      }
+      if (applied && characterColor != 0) {
+         drawRect(colX, y, colX + 2, y + ROW_H, 0xFF000000 | characterColor);
       }
       // icon 32x32
       ResourceLocation tex = thumbTextures.get(e.source.getAbsolutePath());
@@ -644,6 +657,33 @@ public class ReskinBrowserScreen extends GuiScreen {
       }
    }
 
+   private int characterColor(ReskinEntry e) {
+      if (e == null || e.girls == null || e.girls.size() != 1) return 0;
+      String g = e.girls.iterator().next().toLowerCase(java.util.Locale.ROOT);
+      if ("jenny".equals(g)) return 0xFFA31773;
+      if ("ellie".equals(g)) return 0xFF96352E;
+      if ("slime".equals(g)) return 0xFFA5DD88;
+      if ("bia".equals(g)) return 0xFFB78453;
+      if ("bee".equals(g)) return 0xFFF5CC60;
+      if ("luna".equals(g)) return 0xFF762843;
+      if ("galath".equals(g)) return 0xFF72586E;
+      if ("manglelie".equals(g)) return 0xFF7167B7;
+      return 0;
+   }
+
+   private int chipColor(String girl) {
+      if (girl == null) return 0;
+      if ("jenny".equals(girl)) return 0xFFA31773;
+      if ("ellie".equals(girl)) return 0xFF96352E;
+      if ("slime".equals(girl)) return 0xFFA5DD88;
+      if ("bia".equals(girl)) return 0xFFB78453;
+      if ("bee".equals(girl)) return 0xFFF5CC60;
+      if ("luna".equals(girl)) return 0xFF762843;
+      if ("galath".equals(girl)) return 0xFF72586E;
+      if ("manglelie".equals(girl)) return 0xFF7167B7;
+      return 0;
+   }
+
    /** Draw text in a clipped lane, ping-pong scrolling when it is wider than the lane. */
    private void drawScrollingText(String value, int x, int y, int maxWidth, int color, int seed) {
       if (value == null || value.isEmpty() || maxWidth <= 0) return;
@@ -657,11 +697,15 @@ public class ReskinBrowserScreen extends GuiScreen {
       long phase = (System.currentTimeMillis() / 42L + (seed & 0x7fffffff)) % cycle;
       int offset = phase < 35L ? 0 : phase < 35L + travel ? (int)(phase - 35L)
          : phase < 70L + travel ? travel : (int)(cycle - phase);
-      int sx = Math.max(1, this.mc.displayWidth / Math.max(1, this.width));
-      int sy = Math.max(1, this.mc.displayHeight / Math.max(1, this.height));
+      net.minecraft.client.gui.ScaledResolution scaled = new net.minecraft.client.gui.ScaledResolution(this.mc);
+      double sx = this.mc.displayWidth / (double) Math.max(1, scaled.getScaledWidth());
+      double sy = this.mc.displayHeight / (double) Math.max(1, scaled.getScaledHeight());
+      int scissorX = (int)Math.floor(x * sx);
+      int scissorY = (int)Math.floor(this.mc.displayHeight - (y + this.fontRenderer.FONT_HEIGHT) * sy);
+      int scissorW = (int)Math.ceil(maxWidth * sx);
+      int scissorH = (int)Math.ceil(this.fontRenderer.FONT_HEIGHT * sy);
       GL11.glEnable(GL11.GL_SCISSOR_TEST);
-      GL11.glScissor(x * sx, this.mc.displayHeight - (y + this.fontRenderer.FONT_HEIGHT) * sy,
-         maxWidth * sx, this.fontRenderer.FONT_HEIGHT * sy);
+      GL11.glScissor(scissorX, scissorY, scissorW, scissorH);
       this.fontRenderer.drawString(value, x - offset, y, color);
       GL11.glDisable(GL11.GL_SCISSOR_TEST);
    }
